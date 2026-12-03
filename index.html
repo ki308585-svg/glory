@@ -786,6 +786,10 @@
             transform: scale(1.04)
         }
 
+        .qtm {position: relative; height: 22px; border-radius: 11px; background: rgba(255,255,255,.15); overflow: hidden; margin: 10px 0}
+        .qtm i {display: block; height: 100%; width: 100%; background: #4da3ff; transition: width 1s linear}
+        .qtm span {position: absolute; inset: 0; text-align: center; font: 700 13px/22px inherit; color: #fff}
+
         #quiz .fm {
             padding: 22px
         }
@@ -897,6 +901,20 @@
             font-weight: 700;
             margin: 6px 0
         }
+
+        .rv2 {text-align: right; margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 2px solid #c9c2ee; direction: ltr; text-align: left; font-size: 15px; line-height: 1.5}
+        .rv2.ok {border-color: #2ecc71; background: #2ecc7122}
+        .rv2.no {border-color: #e53935; background: #e5393522}
+        .rv2 b {display: block; margin-bottom: 4px}
+        .rv2 .yo {color: #e53935}
+        .rv2 .co {color: #1e9e57}
+        .rvl {max-height: 52vh; overflow: auto; margin: 8px 0}
+        .lb {width: 100%; border-collapse: collapse; margin: 10px 0; direction: ltr}
+        .lb td {padding: 9px 8px; border-bottom: 1px solid #c9c2ee66; font-size: 16px}
+        .lb td:last-child {text-align: right; font-weight: 700}
+        .btn2 {display: block; width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 14px; color: #fff; font: 700 15px inherit; font-family: inherit; cursor: pointer; background: linear-gradient(135deg, #7c4dff, #4da3ff)}
+        .cert {width: 100%; border-radius: 12px; margin: 10px 0}
+        .lbtn {margin: 18px auto 0; display: block}
     </style>
 </head>
 
@@ -966,6 +984,7 @@
             <button class="tab" id="t2" onclick="show('m')">📘 المرحلة الإعدادية</button>
         </div>
         <div class="grid" id="grid"></div>
+        <button class="tab lbtn" onclick="lbPick()">🏆 Leaderboard</button>
     </section>
 
     <section>
@@ -1080,7 +1099,7 @@
         var qs = {g: "", sec: "", v: 0, list: [], i: 0, sc: 0};
         var quiz = document.getElementById("quiz");
         function qzShuf(a) {a = a.slice(); for (var i = a.length - 1; i > 0; i--) {var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t} return a}
-        function qzStart(n, sec) {qs.g = n; qs.sec = sec; qs.v = -1; document.getElementById("qinf").textContent = (reg.name ? reg.name + " • " : "") + n + " – قسم " + sec; qzGo(qzNext()); quiz.showModal()}
+        function qzStart(n, sec) {qs.g = n; qs.sec = sec; qs.v = -1; document.getElementById("qt").textContent = "Quiz 📝"; document.getElementById("qinf").textContent = (reg.name ? reg.name + " • " : "") + n + " – قسم " + sec; qzGo(qzNext()); quiz.showModal()}
         function qzNext() {var v; do {v = Math.floor(Math.random() * 3)} while (v === qs.v); return v}
         function qzSec() {
             document.getElementById("qb").innerHTML = '<p class="sub" style="margin:10px 0 0">اختر القسم</p><div class="qm"><button onclick="qzPick(\'لغات\')">قسم لغات</button><button onclick="qzPick(\'عام\')">قسم عام</button></div>';
@@ -1089,16 +1108,35 @@
             qs.sec = sec; document.getElementById("qinf").textContent = qs.g + " – قسم " + sec;
             document.getElementById("qb").innerHTML = '<p class="sub" style="margin:10px 0 0">اختر النموذج • 10 أسئلة</p><div class="qm"><button onclick="qzGo(0)">نموذج 1</button><button onclick="qzGo(1)">نموذج 2</button><button onclick="qzGo(2)">نموذج 3</button></div><button class="x" onclick="qzSec()">رجوع</button>';
         }
-        function qzGo(v) {var all = QZ[qs.g + "|" + qs.sec]; qs.v = v; qs.list = all.slice(v * 10, v * 10 + 10); qs.i = 0; qs.sc = 0; qzShow()}
+        function qzGo(v) {var all = QZ[qs.g + "|" + qs.sec]; qs.v = v; qs.list = qzShuf(all.slice(v * 10, v * 10 + 10)); qs.ans = []; qs.i = 0; qs.sc = 0; qzShow()}
         function qzShow() {
             var q = qs.list[qs.i], o = qzShuf(q.slice(1)), b = document.getElementById("qb");
-            b.innerHTML = '<div class="qn"><span>سؤال ' + (qs.i + 1) + ' / 10</span><span>⭐ ' + qs.sc + '</span></div><div class="qbar"><i style="width:' + (qs.i * 10) + '%"></i></div><div class="qq"></div><div id="qo"></div>';
+            b.innerHTML = '<div class="qn"><span>سؤال ' + (qs.i + 1) + ' / 10</span><span>⭐ ' + qs.sc + '</span></div><div class="qbar"><i style="width:' + (qs.i * 10) + '%"></i></div><div class="qq"></div><div class="qtm"><i id="qtf"></i><span id="qts">15</span></div><div id="qo"></div>';
             b.querySelector(".qq").textContent = q[0];
             var box = document.getElementById("qo");
             o.forEach(function (t) {var bt = document.createElement("button"); bt.className = "qo"; bt.textContent = t; bt.onclick = function () {qzAns(bt, t === q[1])}; box.appendChild(bt)});
+            qzTimer();
         }
+        var qTid = null;
+        function qzStop() {if (qTid) {clearInterval(qTid); qTid = null}}
+        function qzTimer() {
+            qzStop(); var left = 15, f = document.getElementById("qtf"), t = document.getElementById("qts"), idx = qs.i;
+            qTid = setInterval(function () {
+                left--; if (t) t.textContent = left; if (f) f.style.width = (left / 15 * 100) + "%";
+                if (left <= 3 && f) f.style.background = "#ff5252";
+                if (left <= 0) {
+                    qzStop(); if (qs.i !== idx) return;
+                    var q = qs.list[qs.i]; qs.ans[qs.i] = {q: q[0], a: null, c: q[1]};
+                    document.querySelectorAll("#qo .qo").forEach(function (x) {x.disabled = true; if (x.textContent === q[1]) x.classList.add("ok")});
+                    if (t) t.textContent = "⏰";
+                    setTimeout(function () {if (qs.i !== idx || !quiz.open) return; qs.i++; qs.i < 10 ? qzShow() : qzEnd()}, 1200);
+                }
+            }, 1000);
+        }
+        quiz.addEventListener("close", qzStop);
         function qzAns(bt, ok) {
-            var q = qs.list[qs.i];
+            qzStop();
+            var q = qs.list[qs.i]; qs.ans[qs.i] = {q: q[0], a: bt.textContent, c: q[1]};
             document.querySelectorAll("#qo .qo").forEach(function (x) {x.disabled = true; if (x.textContent === q[1]) x.classList.add("ok")});
             if (ok) qs.sc++; else bt.classList.add("no");
             var nx = document.createElement("button"); nx.className = "go"; nx.textContent = qs.i < 9 ? "التالي ➡️" : "شوف النتيجة 🏁";
@@ -1106,11 +1144,80 @@
             document.getElementById("qb").appendChild(nx);
         }
         function qzEnd() {
-            var s = qs.sc, e = s >= 9 ? "🏆" : s >= 7 ? "🌟" : s >= 5 ? "👍" : "💪", m = s >= 9 ? "ممتاز! Excellent!" : s >= 7 ? "جميل جداً! Very good!" : s >= 5 ? "كويس! Good job!" : "حاول تاني! Try again!";
-            post({action: "result", id: reg.id, grade: reg.grade, score: s});
-            var msg = "حجز جديد 🎓\nالاسم: " + reg.name + "\nالنوع: " + reg.gender + "\nالرقم: " + reg.phone + "\nالصف: " + reg.grade + "\nالقسم: " + reg.section + "\nالنتيجة: " + s + " / 10";
-            document.getElementById("qb").innerHTML = '<div class="qr"><div class="big">' + e + '</div><div class="sc">' + s + ' / 10</div><p>' + m + '</p><p class="sub">تم تسجيل بياناتك ونتيجتك ✅</p></div><button class="go" id="qwa" style="background:#25d366">ابعت النتيجة على واتساب 💬</button>';
+            qzStop();
+            post({action: "result", id: reg.id, grade: reg.grade, score: qs.sc});
+            qzRes();
+        }
+        function qzMsg(s) {
+            return s >= 10 ? ["🏆", "Perfect score! You are a GLORY star!", "درجة كاملة! أنت نجم جلوري ⭐"] :
+                s >= 9 ? ["🏆", "Excellent! Almost perfect!", "ممتاز! قربت جداً من الدرجة الكاملة"] :
+                s >= 7 ? ["🌟", "Very good! Keep going!", "جميل جداً! كمّل كده"] :
+                s >= 5 ? ["👍", "Good job! A little more practice and you will shine.", "كويس! شوية تدريب كمان وهتبقى ممتاز"] :
+                ["💪", "Do not give up! Every try makes you stronger.", "متيأسش! كل محاولة بتقويك"];
+        }
+        function qzRes() {
+            var s = qs.sc, m = qzMsg(s), msg = "حجز جديد 🎓\nالاسم: " + reg.name + "\nالنوع: " + reg.gender + "\nالرقم: " + reg.phone + "\nالصف: " + reg.grade + "\nالقسم: " + reg.section + "\nالنتيجة: " + s + " / 10";
+            document.getElementById("qt").textContent = "Quiz 📝";
+            document.getElementById("qb").innerHTML = '<div class="qr"><div class="big">' + m[0] + '</div><div class="sc">' + s + ' / 10</div><p style="direction:ltr;font-weight:700;margin:6px 0">' + m[1] + '</p><p class="sub" style="margin:0">' + m[2] + '</p><p class="sub">تم تسجيل بياناتك ونتيجتك ✅</p></div>' +
+                '<button class="btn2" onclick="qzReview()">📋 Review my answers</button>' +
+                (s >= 5 ? '<button class="btn2" style="background:linear-gradient(135deg,#ff7eb6,#7c4dff)" onclick="qzCert()">🎓 My certificate</button>' : '') +
+                '<button class="btn2" onclick="lbOpen(reg.grade, 1)">🏆 Leaderboard</button>' +
+                '<button class="go" id="qwa" style="background:#25d366">ابعت النتيجة على واتساب 💬</button>';
             document.getElementById("qwa").onclick = function () {window.open("https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg), "_blank")};
+        }
+        function qzReview() {
+            var h = '<div class="qn"><span>Review</span><span style="direction:ltr">⭐ ' + qs.sc + ' / 10</span></div><div class="rvl">';
+            qs.ans.forEach(function (a, k) {
+                var ok = a && a.a === a.c;
+                h += '<div class="rv2 ' + (ok ? 'ok' : 'no') + '"><b>' + (k + 1) + '. <span class="qtx"></span></b>' +
+                    (ok ? '<span class="co">✅ <span class="ca"></span></span>' :
+                    '<span class="yo">❌ Your answer: <span class="ya"></span></span><br><span class="co">✅ Correct answer: <span class="ca"></span></span>') + '</div>';
+            });
+            var b = document.getElementById("qb"); b.innerHTML = h + '</div><button class="btn2" onclick="qzRes()">⬅️ Back to result</button>';
+            var els = b.querySelectorAll(".rv2");
+            qs.ans.forEach(function (a, k) {
+                var e = els[k]; if (!e || !a) return;
+                e.querySelector(".qtx").textContent = a.q; e.querySelector(".ca").textContent = a.c;
+                var y = e.querySelector(".ya"); if (y) y.textContent = a.a === null ? "⏰ time is up" : a.a;
+            });
+        }
+        function qzCert() {
+            var c = document.createElement("canvas"); c.width = 1000; c.height = 700; var x = c.getContext("2d");
+            var g = x.createLinearGradient(0, 0, 1000, 700); g.addColorStop(0, "#7c4dff"); g.addColorStop(1, "#ff7eb6");
+            x.fillStyle = g; x.fillRect(0, 0, 1000, 700); x.fillStyle = "#fff"; x.fillRect(24, 24, 952, 652);
+            x.strokeStyle = "#7c4dff"; x.lineWidth = 4; x.strokeRect(44, 44, 912, 612);
+            x.textAlign = "center"; x.fillStyle = "#7c4dff"; x.font = "700 64px Tahoma, Arial, sans-serif"; x.fillText("GLORY", 500, 130);
+            x.fillStyle = "#6b6590"; x.font = "22px Tahoma, Arial, sans-serif"; x.fillText("MS. DINA ELBOREY", 500, 170);
+            x.fillStyle = "#2a2350"; x.font = "700 40px Tahoma, Arial, sans-serif"; x.fillText("Certificate of Achievement", 500, 250);
+            x.font = "24px Tahoma, Arial, sans-serif"; x.fillStyle = "#6b6590"; x.fillText("Proudly presented to", 500, 310);
+            x.fillStyle = "#ff4f9a"; x.font = "700 52px Tahoma, Arial, sans-serif"; x.fillText(reg.name, 500, 390, 840);
+            x.fillStyle = "#2a2350"; x.font = "26px Tahoma, Arial, sans-serif"; x.fillText("for scoring " + qs.sc + " / 10 in the English quiz", 500, 460);
+            x.fillStyle = "#6b6590"; x.font = "22px Tahoma, Arial, sans-serif"; x.fillText(reg.grade + " - " + reg.section, 500, 505, 840);
+            x.fillStyle = "#2a2350"; x.font = "italic 24px Tahoma, Arial, sans-serif"; x.fillText(qs.sc >= 9 ? "Excellent work, a true GLORY star!" : qs.sc >= 7 ? "Very good work, keep shining!" : "Good job, keep practicing!", 500, 570);
+            x.fillStyle = "#6b6590"; x.font = "18px Tahoma, Arial, sans-serif"; x.fillText(new Date().toLocaleDateString("en-GB"), 500, 625);
+            var url = c.toDataURL("image/png"), b = document.getElementById("qb");
+            b.innerHTML = '<img class="cert" alt="Certificate" src="' + url + '"><a class="btn2" style="text-align:center;text-decoration:none" download="GLORY-certificate.png" href="' + url + '">⬇️ Save certificate</a><button class="btn2" style="background:#8a84b5" onclick="qzRes()">⬅️ Back to result</button>';
+        }
+        function lbPick() {
+            qzStop(); document.getElementById("qt").textContent = "Leaderboard 🏆"; document.getElementById("qinf").textContent = "";
+            var seen = {}, h = '<p class="sub" style="margin:10px 0 0">اختر الصف</p>';
+            Object.keys(QZ).forEach(function (k) {var g = k.split("|")[0]; if (!seen[g]) {seen[g] = 1; h += '<button class="btn2" data-g="' + g.replace(/"/g, "") + '">' + g + '</button>'}});
+            var b = document.getElementById("qb"); b.innerHTML = h;
+            b.querySelectorAll("button[data-g]").forEach(function (e) {e.onclick = function () {lbOpen(e.getAttribute("data-g"))}});
+            if (!quiz.open) quiz.showModal();
+        }
+        function lbOpen(g, fromRes) {
+            qzStop(); document.getElementById("qt").textContent = "Leaderboard 🏆"; document.getElementById("qinf").textContent = g;
+            var b = document.getElementById("qb"); b.innerHTML = '<p class="sub">Loading...</p>';
+            if (!quiz.open) quiz.showModal();
+            var back = fromRes ? '<button class="btn2" style="background:#8a84b5" onclick="qzRes()">⬅️ Back to result</button>' : '<button class="btn2" style="background:#8a84b5" onclick="lbPick()">⬅️ Back</button>';
+            fetch(SHEET_URL + "?action=top&grade=" + encodeURIComponent(g)).then(function (r) {return r.json()}).then(function (j) {
+                var rows = (j && j.rows) || [], medals = ["🥇", "🥈", "🥉"];
+                if (!rows.length) {b.innerHTML = '<p class="sub">No scores yet. Be the first! 🌟</p>' + back; return }
+                var t = document.createElement("table"); t.className = "lb";
+                rows.forEach(function (r, k) {var tr = document.createElement("tr"), a = document.createElement("td"), n = document.createElement("td"), c = document.createElement("td"); a.textContent = medals[k] || (k + 1); n.textContent = r.name; c.textContent = r.score + " / 10"; tr.appendChild(a); tr.appendChild(n); tr.appendChild(c); t.appendChild(tr)});
+                b.innerHTML = ""; b.appendChild(t); b.insertAdjacentHTML("beforeend", back);
+            }).catch(function () {b.innerHTML = '<p class="sub">Could not load the leaderboard. Try again later.</p>' + back});
         }
 
         // scroll reveal
